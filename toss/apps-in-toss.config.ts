@@ -1,8 +1,8 @@
 import { defineConfig } from '@apps-in-toss/web-framework/config';
 
 export default defineConfig({
-  // 콘솔 '앱 등록'의 appName과 똑같아야 해요. 한 번 등록하면 바꿀 수 없어요. (intoss://rvd-savings)
-  appName: 'rvd-savings',
+  // 콘솔 '앱 등록'의 appName과 똑같아야 해요. 한 번 등록하면 바꿀 수 없어요. (intoss://rvd)
+  appName: 'rvd',
   // '내 사진 고르기'(앨범에서 사진 고르기)에만 써요.
   permissions: [{ name: 'photos', access: 'read' }],
   navigationBar: {

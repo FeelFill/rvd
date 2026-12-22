@@ -1,6 +1,6 @@
 # R=VD 저금통 — 앱인토스(토스 미니앱) 빌드
 
-웹 버전(저장소 맨 위 `index.html`, GitHub Pages)은 그대로 두고, 이 폴더에서 토스 앱용 번들(`rvd-savings.ait`)을 만들어요.
+웹 버전(저장소 맨 위 `index.html`, GitHub Pages)은 그대로 두고, 이 폴더에서 토스 앱용 번들(`rvd.ait`)을 만들어요.
 화면 코드는 웹 버전과 같은 파일을 쓰기 때문에, 웹에서 고친 기능은 다시 빌드하면 토스 버전에도 들어가요.
 
 ## 만들기
@@ -11,7 +11,7 @@ npm install
 npm run build
 ```
 
-- `toss/rvd-savings.ait`가 생겨요. 이 파일을 앱인토스 콘솔 → 앱 출시 → 앱 번들에 올려요.
+- `toss/rvd.ait`가 생겨요. 이 파일을 앱인토스 콘솔 → 앱 출시 → 앱 번들에 올려요.
 - `npm run dev`로 브라우저 미리보기를 볼 수 있어요(토스 기능은 브라우저에서 동작하지 않고, 저장은 브라우저 저장소로 대신해요).
 
 ## 토스 버전에서 달라지는 점 (웹 버전은 그대로)
@@ -29,7 +29,7 @@ npm run build
 
 ## 콘솔 입력 초안
 
-- appName: `rvd-savings` (한 번 등록하면 못 바꿔요. `apps-in-toss.config.ts`와 같아야 해요)
+- appName: `rvd` (한 번 등록하면 못 바꿔요. `apps-in-toss.config.ts`와 같아야 해요)
 - 앱 이름: R=VD 저금통 / 영문: RVD Savings
 - 부제: 생생하게 그린 소원은 반드시 이루어지니까
 - 앱 로고: `toss/logo-600.png` (600×600 PNG, 정사각형, 불투명 배경, 사람 얼굴 없음)

@@ -1,5 +1,5 @@
 {
-  "name": "rvd-savings-toss",
+  "name": "rvd-toss",
   "private": true,
   "type": "module",
   "description": "R=VD 저금통 앱인토스(토스 미니앱) 빌드. 웹 버전(../index.html)을 그대로 가져와 토스용으로 묶어요.",

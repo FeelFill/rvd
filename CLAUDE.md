@@ -26,7 +26,7 @@ GitHub Pages(main 브랜치 루트)로 배포하는 PWA예요.
 - 제목이 길면 카카오톡에서 끝이 잘려요. `앱 이름 · 짧은 문구` 형태로, 한글 기준 13칸 안팎에 맞춰요.
 
 ## 앱인토스(토스 미니앱) 빌드 — `toss/` (apps-in-toss 브랜치)
-- 웹 버전(`index.html`)은 그대로 두고, `toss/`에서 토스용 번들 `rvd-bank.ait`를 만들어요(`cd toss && npm install && npm run build`). appName은 `rvd-bank`(등록 후 변경 불가).
+- 웹 버전(`index.html`)은 그대로 두고, `toss/`에서 토스용 번들 `rvdbank.ait`를 만들어요(`cd toss && npm install && npm run build`). appName은 `rvdbank`(등록 후 변경 불가).
 - `toss/prepare.mjs`가 `../index.html`을 토스용으로 바꿔 `toss/src/`에 만들어요. 그래서 `index.html`의 다음 표시는 바꾸면 안 돼요: `<html lang="ko" data-wide>`, `<head>`, viewport meta, 본문 스크립트 시작 `<script>\n(function () {\n  'use strict';`, 마지막 `</script>`.
 - `index.html` 안의 토스 분기는 `IS_AIT`(= `window.__AIT__`)로 해요. 저장은 꼭 `lsGet/lsSet/lsRemove`를 거쳐야 토스 `Storage`로 가요. 사진은 토스에서 `__aitStore.setBig`(따로 한 칸)으로 저장돼요.
 - 안드로이드 뒤로가기는 `window.__appBack()`이 처리해요. 새 팝업·시트·편집 상태를 만들면 여기에도 닫는 순서를 추가해요.

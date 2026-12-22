@@ -1051,7 +1051,7 @@ html[data-theme="dark"] .today { border-color: rgba(240, 207, 139, 0.32); }
             if (!tiny) return null;
             return photoDB.set(tiny).then(function (ok2) { return ok2 ? tiny : null; });
           }).then(function (saved) {
-            if (!saved) { showToast('저장 공간이 부족해 사진을 저장하지 못했어요. 더 작은 사진으로 골라 주세요'); return; }
+            if (!saved) { showToast(IS_AIT ? '사진을 저장하지 못했어요. 잠시 뒤 다시 골라 주세요' : '저장 공간이 부족해 사진을 저장하지 못했어요. 더 작은 사진으로 골라 주세요'); return; }
             state.customPhoto = saved;
             applyPhoto();
             closeSheet();
@@ -1495,21 +1495,34 @@ html[data-theme="dark"] .today { border-color: rgba(240, 207, 139, 0.32); }
         if (!keys.length) { bad(); return; }
         // 지금 소원은 지우지 않고 합쳐요. 같은 날짜는 더 나중에 고친 쪽을 남겨요
         var stamp = function (v) { try { var o = JSON.parse(v); return o && typeof o.updatedAt === 'string' ? o.updatedAt : ''; } catch (e) { return ''; } };
+        var before = {};
         keys.forEach(function (k) {
           var cur = lsGet(k);
-          if (cur === null || stamp(data[k]) >= stamp(cur)) lsSet(k, data[k]);
+          if (cur === null || stamp(data[k]) >= stamp(cur)) { before[k] = cur; lsSet(k, data[k]); }
         });
         var photo = typeof parsed.photo === 'string' && /^data:image\//.test(parsed.photo) ? parsed.photo : null;
-        (photo ? photoDB.set(photo) : Promise.resolve(true)).then(function () {
-          if (photo) { state.customPhoto = photo; applyPhoto(); }
+        var flushed = window.__aitStore && window.__aitStore.flush ? window.__aitStore.flush() : Promise.resolve(true);
+        flushed.then(function (saved) {
+          if (!saved) {
+            // 저장하지 못했으면 원래 소원으로 되돌려요
+            Object.keys(before).forEach(function (k) { if (before[k] === null) lsRemove(k); else lsSet(k, before[k]); });
+            showToast('백업을 불러오지 못했어요. 지금 소원은 그대로예요');
+            return;
+          }
+          return (photo ? photoDB.set(photo) : Promise.resolve(false)).then(function (photoSaved) {
+          if (photo && photoSaved) { state.customPhoto = photo; applyPhoto(); }
           state.editingSource = null; state.editingDate = null; state.confirming = null;
           loadEntries(); renderAll();
-          showToast('소원 ' + keys.length + '개를 불러왔어요');
+          showToast('소원 ' + keys.length + '개를 불러왔어요' + (photo && !photoSaved ? '. 사진은 불러오지 못했어요' : ''));
+          });
         });
       };
       fr.readAsText(f);
     });
   }
+
+  /* ───────── 토스 저장소에 여러 번 저장하지 못했을 때(앱인토스) ───────── */
+  window.__appSaveFailed = function () { showToast('소원을 저장하지 못했어요. 앱을 닫지 말고 잠시 뒤 다시 저축해 주세요'); };
 
   /* ───────── 안드로이드 뒤로가기(앱인토스): 하나 처리하면 true, 처리할 게 없으면 false → 미니앱 종료 ───────── */
   window.__appBack = function () {

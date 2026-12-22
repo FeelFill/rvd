@@ -28,6 +28,7 @@
   (function () {
     try {
       var root = document.documentElement;
+      if (window.__AIT__) { root.setAttribute('data-theme', 'light'); return; } // 앱인토스: 라이트 고정
       var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
       if (!root.hasAttribute('data-theme')) root.setAttribute('data-theme', mq && mq.matches ? 'dark' : 'light');
       if (mq) {
@@ -363,6 +364,7 @@ html[data-theme="dark"] .today { border-color: rgba(240, 207, 139, 0.32); }
   text-underline-offset: 3px; text-decoration-color: var(--gold-bright); text-decoration-thickness: 1.5px;
 }
 .foot-sep { color: var(--ink-3); opacity: .6; }
+.foot-note { margin: 10px 0 0 !important; word-break: keep-all; }
 
 /* 토스트 */
 .toast {
@@ -540,6 +542,8 @@ html[data-theme="dark"] .today { border-color: rgba(240, 207, 139, 0.32); }
     <footer class="footer">
       <p class="mark-line">R = Vivid Dream</p>
       <p>생생하게 꿈꾸면, 반드시 이루어진다</p>
+      <p class="foot-note" id="backupNote" hidden>소원은 기기에만 저장돼요. 기기를 바꾸기 전에 백업해 두세요.</p>
+      <p id="backupRow" hidden><button type="button" class="foot-link" id="backupSave">소원 백업 저장</button><span class="foot-sep"> · </span><button type="button" class="foot-link" id="backupLoad">백업 불러오기</button><input type="file" id="backupFile" accept=".json,application/json" hidden></p>
       <p><button type="button" class="foot-link" data-action="open-intro">R=VD 저금통 사용법</button><span class="foot-sep" id="footSep"> · </span><button type="button" class="foot-link" id="installLink" data-action="open-install">홈 화면에 앱처럼 추가하기</button></p>
     </footer>
   </div>
@@ -600,19 +604,22 @@ html[data-theme="dark"] .today { border-color: rgba(240, 207, 139, 0.32); }
   'use strict';
 
   /* ───────── 저장소(localStorage + 메모리 폴백) ───────── */
+  // 앱인토스(토스 앱) 안에서는 window.__AIT__가 켜지고, 저장은 토스 Storage 어댑터(window.__aitStore)로 간다
+  var IS_AIT = !!window.__AIT__;
+  function store() { return window.__aitStore || window.localStorage; }
   var memStore = {};
   function lsGet(k) {
-    try { var v = window.localStorage.getItem(k); return v === null && Object.prototype.hasOwnProperty.call(memStore, k) ? memStore[k] : v; }
+    try { var v = store().getItem(k); return v === null && Object.prototype.hasOwnProperty.call(memStore, k) ? memStore[k] : v; }
     catch (e) { return Object.prototype.hasOwnProperty.call(memStore, k) ? memStore[k] : null; }
   }
   function lsSet(k, v) {
-    try { window.localStorage.setItem(k, v); delete memStore[k]; return true; }
+    try { store().setItem(k, v); delete memStore[k]; return true; }
     catch (e) { memStore[k] = String(v); return false; }
   }
-  function lsRemove(k) { try { window.localStorage.removeItem(k); } catch (e) { /* 무시 */ } delete memStore[k]; }
+  function lsRemove(k) { try { store().removeItem(k); } catch (e) { /* 무시 */ } delete memStore[k]; }
   function lsKeys() {
     var out = [];
-    try { for (var i = 0; i < window.localStorage.length; i++) { var k = window.localStorage.key(i); if (k !== null) out.push(k); } } catch (e) { /* 무시 */ }
+    try { var st = store(); for (var i = 0; i < st.length; i++) { var k = st.key(i); if (k !== null) out.push(k); } } catch (e) { /* 무시 */ }
     Object.keys(memStore).forEach(function (k) { if (out.indexOf(k) < 0) out.push(k); });
     return out;
   }
@@ -954,6 +961,13 @@ html[data-theme="dark"] .today { border-color: rgba(240, 207, 139, 0.32); }
         });
       });
     }
+    if (IS_AIT && window.__aitStore && window.__aitStore.setBig) {
+      return {
+        get: function () { return Promise.resolve(window.__aitStore.getItem(PHOTO_KEY)); },
+        set: function (v) { return window.__aitStore.setBig(PHOTO_KEY, v); },
+        del: function () { window.__aitStore.removeItem(PHOTO_KEY); return Promise.resolve(); }
+      };
+    }
     return {
       get: function () { return tx('readonly', function (s) { return s.get(PHOTO_KEY); }).catch(function () { return lsGet(PHOTO_KEY); }); },
       set: function (v) {
@@ -1051,7 +1065,7 @@ html[data-theme="dark"] .today { border-color: rgba(240, 207, 139, 0.32); }
   }
   function loadPhoto() {
     // 예전 방식(localStorage)에 남은 사진이 있으면 IndexedDB로 옮겨 공유 저장 공간을 비운다
-    var legacy = lsGet(PHOTO_KEY);
+    var legacy = IS_AIT ? null : lsGet(PHOTO_KEY);
     var first = (legacy && /^data:image\//.test(legacy)) ? photoDB.set(legacy) : Promise.resolve(true);
     first.then(function () { return photoDB.get(); }).then(function (v) {
       state.customPhoto = (typeof v === 'string' && /^data:image\//.test(v)) ? v : null;
@@ -1433,10 +1447,84 @@ html[data-theme="dark"] .today { border-color: rgba(240, 207, 139, 0.32); }
   loadEntries();
   renderAll();
   loadPhoto();
-  if (lsGet(INTRO_KEY) !== '1') setTimeout(function () { if (!isOverlayOpen()) openIntro(); }, 450);
-  setupInstall();
+  if (!IS_AIT && lsGet(INTRO_KEY) !== '1') setTimeout(function () { if (!isOverlayOpen()) openIntro(); }, 450); // 앱인토스: 진입 직후 자동 팝업 금지
+  if (!IS_AIT) setupInstall();
+  else { $('installLink').hidden = true; $('footSep').hidden = true; }
 
-  if ('serviceWorker' in navigator) {
+  /* ───────── 소원 백업 · 불러오기 (앱인토스 버전에서만 보여요. 웹 버전 화면은 그대로) ───────── */
+  function isWishKey(k) { return /^wish_\d{4}-\d{2}-\d{2}$/.test(k); }
+  function collectBackup() {
+    var data = {};
+    lsKeys().forEach(function (k) { if (isWishKey(k)) { var v = lsGet(k); if (v !== null) data[k] = v; } });
+    return data;
+  }
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  function toBase64Utf8(text) {
+    var bytes = new TextEncoder().encode(text), bin = '';
+    for (var i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    return btoa(bin);
+  }
+  if (IS_AIT) {
+    $('backupNote').hidden = false; $('backupRow').hidden = false;
+    $('backupSave').addEventListener('click', function () {
+      var data = collectBackup();
+      if (!Object.keys(data).length) { showToast('아직 백업할 소원이 없어요'); return; }
+      photoDB.get().then(function (photo) {
+        var payload = { app: 'R=VD 저금통', version: 1, exportedAt: new Date().toISOString(), data: data };
+        if (typeof photo === 'string' && /^data:image\//.test(photo)) payload.photo = photo;
+        var d = new Date();
+        var name = 'rvd-wish-backup-' + d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()) + '.json';
+        var save = window.__aitSaveFile ? window.__aitSaveFile(name, toBase64Utf8(JSON.stringify(payload, null, 2)), 'application/json') : Promise.reject(new Error('no-sdk'));
+        return save.then(function () { showToast('백업 파일을 저장했어요'); });
+      }).catch(function () { showToast('백업 파일을 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요'); });
+    });
+    $('backupLoad').addEventListener('click', function () { $('backupFile').click(); });
+    $('backupFile').addEventListener('change', function () {
+      var f = this.files && this.files[0];
+      this.value = '';
+      if (!f) return;
+      var bad = function () { showToast('R=VD 저금통 백업 파일이 아니에요. 지금 소원은 그대로예요'); };
+      if (f.size > 20 * 1024 * 1024) { bad(); return; }
+      var fr = new FileReader();
+      fr.onerror = bad;
+      fr.onload = function () {
+        var parsed = null;
+        try { parsed = JSON.parse(String(fr.result || '')); } catch (e) { parsed = null; }
+        var data = parsed && parsed.data && typeof parsed.data === 'object' ? parsed.data : null;
+        var keys = data ? Object.keys(data).filter(function (k) { return isWishKey(k) && typeof data[k] === 'string'; }) : [];
+        if (!keys.length) { bad(); return; }
+        // 지금 소원은 지우지 않고 합쳐요. 같은 날짜는 더 나중에 고친 쪽을 남겨요
+        var stamp = function (v) { try { var o = JSON.parse(v); return o && typeof o.updatedAt === 'string' ? o.updatedAt : ''; } catch (e) { return ''; } };
+        keys.forEach(function (k) {
+          var cur = lsGet(k);
+          if (cur === null || stamp(data[k]) >= stamp(cur)) lsSet(k, data[k]);
+        });
+        var photo = typeof parsed.photo === 'string' && /^data:image\//.test(parsed.photo) ? parsed.photo : null;
+        (photo ? photoDB.set(photo) : Promise.resolve(true)).then(function () {
+          if (photo) { state.customPhoto = photo; applyPhoto(); }
+          state.editingSource = null; state.editingDate = null; state.confirming = null;
+          loadEntries(); renderAll();
+          showToast('소원 ' + keys.length + '개를 불러왔어요');
+        });
+      };
+      fr.readAsText(f);
+    });
+  }
+
+  /* ───────── 안드로이드 뒤로가기(앱인토스): 하나 처리하면 true, 처리할 게 없으면 false → 미니앱 종료 ───────── */
+  window.__appBack = function () {
+    if (state.introOpen) { closeIntro(); return true; }
+    if (state.installOpen) { closeInstall(); return true; }
+    if (state.sheetOpen) { closeSheet(); return true; }
+    if (state.posterOpen) { closePoster(); return true; }
+    if (state.editingSource) { state.editingSource = null; state.editingDate = null; renderAll(); return true; }
+    if (state.confirming) { state.confirming = null; renderList(); return true; }
+    var a = document.activeElement;
+    if (a && a !== document.body && /^(INPUT|TEXTAREA)$/.test(a.tagName)) { a.blur(); return true; }
+    return false;
+  };
+
+  if (!IS_AIT && 'serviceWorker' in navigator) {
     window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () { /* 오프라인 캐시 없이도 동작 */ }); });
   }
 })();
